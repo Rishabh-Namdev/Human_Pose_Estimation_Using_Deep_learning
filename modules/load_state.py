@@ -1,51 +1,32 @@
 import collections
 
-def load_model_state(model, pretrained_checkpoint):
-    """
-    Load the state of a PyTorch model from a pre-trained checkpoint.
 
-    Parameters:
-    - model (torch.nn.Module): The PyTorch model to load the state into.
-    - pretrained_checkpoint (dict): The pre-trained checkpoint containing the state.
-
-    Returns:
-    None
-    """
-    model_state = model.state_dict()
-    pretrained_state = pretrained_checkpoint['state_dict']
-    new_model_state = collections.OrderedDict()
-
-    for key, value in model_state.items():
-        if key in pretrained_state and pretrained_state[key].size() == value.size():
-            new_model_state[key] = pretrained_state[key]
+def load_state(net, checkpoint):
+    source_state = checkpoint['state_dict']
+    target_state = net.state_dict()
+    new_target_state = collections.OrderedDict()
+    for target_key, target_value in target_state.items():
+        if target_key in source_state and source_state[target_key].size() == target_state[target_key].size():
+            new_target_state[target_key] = source_state[target_key]
         else:
-            new_model_state[key] = value
-            print('[WARNING] No pre-trained parameters found for {}'.format(key))
+            new_target_state[target_key] = target_state[target_key]
+            print('[WARNING] Not found pre-trained parameters for {}'.format(target_key))
 
-    model.load_state_dict(new_model_state)
+    net.load_state_dict(new_target_state)
 
 
-def load_from_mobilenet(model, pretrained_checkpoint):
-    """
-    Load the state of a PyTorch model from a MobileNet pre-trained checkpoint.
-
-    Parameters:
-    - model (torch.nn.Module): The PyTorch model to load the state into.
-    - pretrained_checkpoint (dict): The MobileNet pre-trained checkpoint containing the state.
-
-    Returns:
-    None
-    """
-    model_state = model.state_dict()
-    pretrained_state = pretrained_checkpoint['state_dict']
-    new_model_state = collections.OrderedDict()
-
-    for key, value in model_state.items():
-        modified_key = key.replace('model', 'module.model') if 'model' in key else key
-        if modified_key in pretrained_state and pretrained_state[modified_key].size() == value.size():
-            new_model_state[key] = pretrained_state[modified_key]
+def load_from_mobilenet(net, checkpoint):
+    source_state = checkpoint['state_dict']
+    target_state = net.state_dict()
+    new_target_state = collections.OrderedDict()
+    for target_key, target_value in target_state.items():
+        k = target_key
+        if k.find('model') != -1:
+            k = k.replace('model', 'module.model')
+        if k in source_state and source_state[k].size() == target_state[target_key].size():
+            new_target_state[target_key] = source_state[k]
         else:
-            new_model_state[key] = value
-            print('[WARNING] No pre-trained parameters found for {}'.format(key))
+            new_target_state[target_key] = target_state[target_key]
+            print('[WARNING] Not found pre-trained parameters for {}'.format(target_key))
 
-    model.load_state_dict(new_model_state)
+    net.load_state_dict(new_target_state)
