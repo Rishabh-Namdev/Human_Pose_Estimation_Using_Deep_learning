@@ -2,7 +2,6 @@ import math
 import numpy as np
 from operator import itemgetter
 
-# Constants defining the body parts and their connections
 BODY_PARTS_KPT_IDS = [[1, 2], [1, 5], [2, 3], [3, 4], [5, 6], [6, 7], [1, 8], [8, 9], [9, 10], [1, 11],
                       [11, 12], [12, 13], [1, 0], [0, 14], [14, 16], [0, 15], [15, 17], [2, 16], [5, 17]]
 BODY_PARTS_PAF_IDS = ([12, 13], [20, 21], [14, 15], [16, 17], [22, 23], [24, 25], [0, 1], [2, 3], [4, 5],
@@ -10,55 +9,34 @@ BODY_PARTS_PAF_IDS = ([12, 13], [20, 21], [14, 15], [16, 17], [22, 23], [24, 25]
 
 
 def extract_keypoints(heatmap, all_keypoints, total_keypoint_num):
-    """
-    Extract keypoints from the given heatmap and store them in the 'all_keypoints' list.
-
-    Args:
-        heatmap (numpy.ndarray): Input heatmap.
-        all_keypoints (list): List to store keypoints.
-        total_keypoint_num (int): Total number of keypoints.
-
-    Returns:
-        int: Number of keypoints extracted.
-    """
-    # Threshold the heatmap
     heatmap[heatmap < 0.1] = 0
-
-    # Pad the heatmap with borders to handle edge cases
     heatmap_with_borders = np.pad(heatmap, [(2, 2), (2, 2)], mode='constant')
-    heatmap_center = heatmap_with_borders[1:heatmap_with_borders.shape[0] - 1, 1:heatmap_with_borders.shape[1] - 1]
-    heatmap_left = heatmap_with_borders[1:heatmap_with_borders.shape[0] - 1, 2:heatmap_with_borders.shape[1]]
-    heatmap_right = heatmap_with_borders[1:heatmap_with_borders.shape[0] - 1, 0:heatmap_with_borders.shape[1] - 2]
-    heatmap_up = heatmap_with_borders[2:heatmap_with_borders.shape[0], 1:heatmap_with_borders.shape[1] - 1]
-    heatmap_down = heatmap_with_borders[0:heatmap_with_borders.shape[0] - 2, 1:heatmap_with_borders.shape[1] - 1]
+    heatmap_center = heatmap_with_borders[1:heatmap_with_borders.shape[0]-1, 1:heatmap_with_borders.shape[1]-1]
+    heatmap_left = heatmap_with_borders[1:heatmap_with_borders.shape[0]-1, 2:heatmap_with_borders.shape[1]]
+    heatmap_right = heatmap_with_borders[1:heatmap_with_borders.shape[0]-1, 0:heatmap_with_borders.shape[1]-2]
+    heatmap_up = heatmap_with_borders[2:heatmap_with_borders.shape[0], 1:heatmap_with_borders.shape[1]-1]
+    heatmap_down = heatmap_with_borders[0:heatmap_with_borders.shape[0]-2, 1:heatmap_with_borders.shape[1]-1]
 
-    # Identify heatmap peaks
-    heatmap_peaks = (heatmap_center > heatmap_left) & \
-                    (heatmap_center > heatmap_right) & \
-                    (heatmap_center > heatmap_up) & \
+    heatmap_peaks = (heatmap_center > heatmap_left) &\
+                    (heatmap_center > heatmap_right) &\
+                    (heatmap_center > heatmap_up) &\
                     (heatmap_center > heatmap_down)
-    heatmap_peaks = heatmap_peaks[1:heatmap_center.shape[0] - 1, 1:heatmap_center.shape[1] - 1]
-
-    # Get coordinates of the peaks
+    heatmap_peaks = heatmap_peaks[1:heatmap_center.shape[0]-1, 1:heatmap_center.shape[1]-1]
     keypoints = list(zip(np.nonzero(heatmap_peaks)[1], np.nonzero(heatmap_peaks)[0]))  # (w, h)
-
-    # Sort the keypoints based on their x-coordinate
     keypoints = sorted(keypoints, key=itemgetter(0))
 
-    # Non-maximum suppression to keep only the top-scoring keypoints
     suppressed = np.zeros(len(keypoints), np.uint8)
     keypoints_with_score_and_id = []
     keypoint_num = 0
     for i in range(len(keypoints)):
         if suppressed[i]:
             continue
-        for j in range(i + 1, len(keypoints)):
+        for j in range(i+1, len(keypoints)):
             if math.sqrt((keypoints[i][0] - keypoints[j][0]) ** 2 +
                          (keypoints[i][1] - keypoints[j][1]) ** 2) < 6:
                 suppressed[j] = 1
-        keypoint_with_score_and_id = (
-            keypoints[i][0], keypoints[i][1], heatmap[keypoints[i][1], keypoints[i][0]],
-            total_keypoint_num + keypoint_num)
+        keypoint_with_score_and_id = (keypoints[i][0], keypoints[i][1], heatmap[keypoints[i][1], keypoints[i][0]],
+                                      total_keypoint_num + keypoint_num)
         keypoints_with_score_and_id.append(keypoint_with_score_and_id)
         keypoint_num += 1
     all_keypoints.append(keypoints_with_score_and_id)
@@ -66,18 +44,7 @@ def extract_keypoints(heatmap, all_keypoints, total_keypoint_num):
 
 
 def connections_nms(a_idx, b_idx, affinity_scores):
-    """
-    Apply non-maximum suppression to the connection candidates.
-
-    Args:
-        a_idx (numpy.ndarray): Array of indices for the first keypoints.
-        b_idx (numpy.ndarray): Array of indices for the second keypoints.
-        affinity_scores (numpy.ndarray): Array of affinity scores.
-
-    Returns:
-        tuple: Tuple containing the filtered indices, filtered second keypoint indices, and filtered affinity scores.
-    """
-    # From all retrieved connections that share the same starting/ending keypoints, leave only the top-scoring ones.
+    # From all retrieved connections that share the same starting/ending keypoints leave only the top-scoring ones.
     order = affinity_scores.argsort()[::-1]
     affinity_scores = affinity_scores[order]
     a_idx = a_idx[order]
@@ -95,24 +62,11 @@ def connections_nms(a_idx, b_idx, affinity_scores):
 
 
 def group_keypoints(all_keypoints_by_type, pafs, pose_entry_size=20, min_paf_score=0.05):
-    """
-    Group keypoints into poses based on part affinity fields.
-
-    Args:
-        all_keypoints_by_type (list): List of arrays containing keypoints for each body part.
-        pafs (numpy.ndarray): Part affinity fields.
-        pose_entry_size (int, optional): Size of each pose entry. Defaults to 20.
-        min_paf_score (float, optional): Minimum PAF score threshold. Defaults to 0.05.
-
-    Returns:
-        tuple: Tuple containing the grouped pose entries and all keypoints.
-    """
     pose_entries = []
     all_keypoints = np.array([item for sublist in all_keypoints_by_type for item in sublist])
     points_per_limb = 10
     grid = np.arange(points_per_limb, dtype=np.float32).reshape(1, -1, 1)
     all_keypoints_by_type = [np.array(keypoints, np.float32) for keypoints in all_keypoints_by_type]
-
     for part_id in range(len(BODY_PARTS_PAF_IDS)):
         part_pafs = pafs[:, :, BODY_PARTS_PAF_IDS[part_id]]
         kpts_a = all_keypoints_by_type[BODY_PARTS_KPT_IDS[part_id][0]]
@@ -122,7 +76,7 @@ def group_keypoints(all_keypoints_by_type, pafs, pose_entry_size=20, min_paf_sco
         if n == 0 or m == 0:
             continue
 
-        # Get vectors between all pairs of keypoints, i.e., candidate limb vectors.
+        # Get vectors between all pairs of keypoints, i.e. candidate limb vectors.
         a = kpts_a[:, :2]
         a = np.broadcast_to(a[None], (m, n, 2))
         b = kpts_b[:, :2]
@@ -195,6 +149,7 @@ def group_keypoints(all_keypoints_by_type, pafs, pose_entry_size=20, min_paf_sco
                     pose_entry[-1] = 2
                     pose_entry[-2] = np.sum(all_keypoints[connections[i][0:2], 2]) + connections[i][2]
                     pose_entries.append(pose_entry)
+
     filtered_entries = []
     for i in range(len(pose_entries)):
         if pose_entries[i][-1] < 3 or (pose_entries[i][-2] / pose_entries[i][-1] < 0.2):

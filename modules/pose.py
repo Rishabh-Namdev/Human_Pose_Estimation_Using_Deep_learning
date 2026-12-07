@@ -1,24 +1,25 @@
 import cv2
 import numpy as np
+
 from modules.keypoints import BODY_PARTS_KPT_IDS, BODY_PARTS_PAF_IDS
 from modules.one_euro_filter import OneEuroFilter
 
+
 class Pose:
     num_kpts = 18
-    kpt_names = ['nose', 'neck', 'r_sho', 'r_elb', 'r_wri', 'l_sho', 'l_elb', 'l_wri', 'r_hip', 'r_knee', 'r_ank', 'l_hip', 'l_knee', 'l_ank', 'r_eye', 'l_eye', 'r_ear', 'l_ear']
-    sigmas = np.array([.26, .79, .79, .72, .62, .79, .72, .62, 1.07, .87, .89, 1.07, .87, .89, .25, .25, .35, .35], dtype=np.float32) / 10.0
+    kpt_names = ['nose', 'neck',
+                 'r_sho', 'r_elb', 'r_wri', 'l_sho', 'l_elb', 'l_wri',
+                 'r_hip', 'r_knee', 'r_ank', 'l_hip', 'l_knee', 'l_ank',
+                 'r_eye', 'l_eye',
+                 'r_ear', 'l_ear']
+    sigmas = np.array([.26, .79, .79, .72, .62, .79, .72, .62, 1.07, .87, .89, 1.07, .87, .89, .25, .25, .35, .35],
+                      dtype=np.float32) / 10.0
     vars = (sigmas * 2) ** 2
     last_id = -1
     color = [0, 224, 255]
 
     def __init__(self, keypoints, confidence):
-        """
-        Initialize a Pose instance.
-
-        Parameters:
-        - keypoints (numpy.ndarray): Detected keypoints.
-        - confidence (float): Confidence score for the pose.
-        """
+        super().__init__()
         self.keypoints = keypoints
         self.confidence = confidence
         self.bbox = Pose.get_bbox(self.keypoints)
@@ -27,15 +28,6 @@ class Pose:
 
     @staticmethod
     def get_bbox(keypoints):
-        """
-        Get the bounding box of detected keypoints.
-
-        Parameters:
-        - keypoints (numpy.ndarray): Detected keypoints.
-
-        Returns:
-        tuple: Bounding box coordinates (x, y, width, height).
-        """
         found_keypoints = np.zeros((np.count_nonzero(keypoints[:, 0] != -1), 2), dtype=np.int32)
         found_kpt_id = 0
         for kpt_id in range(Pose.num_kpts):
@@ -47,24 +39,12 @@ class Pose:
         return bbox
 
     def update_id(self, id=None):
-        """
-        Update the pose id.
-
-        Parameters:
-        - id (int): The new id for the pose.
-        """
         self.id = id
         if self.id is None:
             self.id = Pose.last_id + 1
             Pose.last_id += 1
 
     def draw(self, img):
-        """
-        Draw the pose on an image.
-
-        Parameters:
-        - img (numpy.ndarray): The image on which to draw the pose.
-        """
         assert self.keypoints.shape == (Pose.num_kpts, 2)
 
         for part_id in range(len(BODY_PARTS_PAF_IDS) - 2):
@@ -81,18 +61,8 @@ class Pose:
             if global_kpt_a_id != -1 and global_kpt_b_id != -1:
                 cv2.line(img, (int(x_a), int(y_a)), (int(x_b), int(y_b)), Pose.color, 2)
 
+
 def get_similarity(a, b, threshold=0.5):
-    """
-    Compute similarity between two poses.
-
-    Parameters:
-    - a (Pose): The first pose.
-    - b (Pose): The second pose.
-    - threshold (float): Threshold for considering keypoints similar.
-
-    Returns:
-    int: Number of similar keypoints between the poses.
-    """
     num_similar_kpt = 0
     for kpt_id in range(Pose.num_kpts):
         if a.keypoints[kpt_id, 0] != -1 and b.keypoints[kpt_id, 0] != -1:
@@ -103,17 +73,17 @@ def get_similarity(a, b, threshold=0.5):
                 num_similar_kpt += 1
     return num_similar_kpt
 
+
 def track_poses(previous_poses, current_poses, threshold=3, smooth=False):
-    """
-    Propagate poses ids from previous frame results. Id is propagated,
+    """Propagate poses ids from previous frame results. Id is propagated,
     if there are at least `threshold` similar keypoints between pose from previous frame and current.
     If correspondence between pose on previous and current frame was established, pose keypoints are smoothed.
 
-    Parameters:
-    - previous_poses (list): Poses from the previous frame with ids.
-    - current_poses (list): Poses from the current frame to assign ids.
-    - threshold (int): Minimal number of similar keypoints between poses.
-    - smooth (bool): Smooth pose keypoints between frames.
+    :param previous_poses: poses from previous frame with ids
+    :param current_poses: poses from current frame to assign ids
+    :param threshold: minimal number of similar keypoints between poses
+    :param smooth: smooth pose keypoints between frames
+    :return: None
     """
     current_poses = sorted(current_poses, key=lambda pose: pose.confidence, reverse=True)  # match confident poses first
     mask = np.ones(len(previous_poses), dtype=np.int32)
@@ -139,7 +109,7 @@ def track_poses(previous_poses, current_poses, threshold=3, smooth=False):
             for kpt_id in range(Pose.num_kpts):
                 if current_pose.keypoints[kpt_id, 0] == -1:
                     continue
-                # reuse filter if previous pose has a valid filter
+                # reuse filter if previous pose has valid filter
                 if (best_matched_pose_id is not None
                         and previous_poses[best_matched_id].keypoints[kpt_id, 0] != -1):
                     current_pose.filters[kpt_id] = previous_poses[best_matched_id].filters[kpt_id]
