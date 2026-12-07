@@ -1,3 +1,7 @@
+import os
+import sys
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))  # project root
+
 import argparse
 import cv2
 import os
@@ -59,7 +63,7 @@ def train(prepared_train_labels, train_images_folder, num_refinement_stages, bas
     drop_after_epoch = [100, 200, 260]
     scheduler = optim.lr_scheduler.MultiStepLR(optimizer, milestones=drop_after_epoch, gamma=0.333)
     if checkpoint_path:
-        checkpoint = torch.load(checkpoint_path)
+        checkpoint = torch.load(checkpoint_path, map_location='cpu', weights_only=False)
 
         if from_mobilenet:
             load_from_mobilenet(net, checkpoint)

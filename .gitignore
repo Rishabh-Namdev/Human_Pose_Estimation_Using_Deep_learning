@@ -1,6 +1,19 @@
+# Python
 *.pyc
-__pycache__
+__pycache__/
+.venv/
+venv/
 .idea/
+.ipynb_checkpoints/
 
-human-pose-estimation.bin
-model onnx
+# Model files (download with scripts/download_model.py / generate with scripts/convert_to_onnx.py)
+*.pth
+*.pth.tar
+*.onnx
+*.xml
+*.bin
+
+# Outputs
+output/
+results/
+detections.json

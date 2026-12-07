@@ -1,20 +1,25 @@
+import os
+import sys
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))  # project root
+
 import argparse
 import cv2
 import json
 import math
 import numpy as np
-from pycocotools.coco import COCO
-from pycocotools.cocoeval import COCOeval
 
 import torch
 
-from datasets.coco import CocoValDataset
 from models.with_mobilenet import PoseEstimationWithMobileNet
 from modules.keypoints import extract_keypoints, group_keypoints
 from modules.load_state import load_state
 
 
 def run_coco_eval(gt_file_path, dt_file_path):
+    # imported here so demo.py (which reuses normalize/pad_width) does not need pycocotools
+    from pycocotools.coco import COCO
+    from pycocotools.cocoeval import COCOeval
+
     annotation_type = 'keypoints'
     print('Running test for {} results.'.format(annotation_type))
 
@@ -111,6 +116,8 @@ def infer(net, img, scales, base_height, stride, pad_value=(0, 0, 0), img_mean=(
 
 
 def evaluate(labels, output_name, images_folder, net, multiscale=False, visualize=False):
+    from datasets.coco import CocoValDataset  # needs pycocotools, only required for evaluation
+
     net = net.cuda().eval()
     base_height = 368
     scales = [1]
@@ -172,7 +179,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
 
     net = PoseEstimationWithMobileNet()
-    checkpoint = torch.load(args.checkpoint_path)
+    checkpoint = torch.load(args.checkpoint_path, map_location='cpu', weights_only=False)
     load_state(net, checkpoint)
 
     evaluate(args.labels, args.output_name, args.images_folder, net, args.multiscale, args.visualize)

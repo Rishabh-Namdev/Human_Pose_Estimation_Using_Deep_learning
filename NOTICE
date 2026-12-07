@@ -1,0 +1,11 @@
+Human Pose Estimation Using Deep Learning
+Copyright 2023 Rishabh Namdev
+
+This project is based on "Real-time 2D Multi-Person Pose Estimation on CPU:
+Lightweight OpenPose" by Daniil Osokin:
+https://github.com/Daniil-Osokin/lightweight-human-pose-estimation.pytorch
+Copyright 2018 Daniil Osokin, licensed under the Apache License, Version 2.0.
+
+The files in models/, modules/, datasets/ and scripts/ (except
+scripts/download_model.py) are taken from that project; scripts/demo.py and
+the other scripts were modified (see the git history for the changes).
